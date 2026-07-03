@@ -28,9 +28,13 @@ Primary output:
 
 ## Current Phase
 
-Milestone 1 establishes the project skeleton, typed module boundaries, CLI entry points, logging configuration, and basic smoke tests.
+Milestone 4 completes the initial PDF parser foundation:
 
-PDF parsing, translation, DOCX generation, image export, image backfill, and document validation remain explicit placeholders. No sample documents are included.
+- 4.1 PDF loading
+- 4.2 plain text extraction
+- 4.3 build the typed `Document` model from extracted PDF text
+
+The PDF parser now returns a structured `Document` with ordered `Page` objects and editable `Paragraph` content for extracted text. Translation, DOCX generation, image export, image backfill, and full document validation remain future pipeline work.
 
 ## Documentation
 

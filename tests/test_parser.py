@@ -5,6 +5,9 @@ from __future__ import annotations
 import unittest
 from dataclasses import FrozenInstanceError
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import fitz
 
 from pdf_translator.exceptions import UnsupportedDocumentError
 from pdf_translator.models import Document, Paragraph, SourceDocument, TextRun
@@ -72,17 +75,17 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(len(parsed.pages), 2)
         self.assertEqual(parsed.pages[0].index, 0)
         self.assertEqual(parsed.pages[1].index, 1)
-        self.assertEqual(len(parsed.pages[0].content), 1)
+        self.assertEqual(len(parsed.pages[0].content), 2)
         self.assertEqual(len(parsed.pages[1].content), 1)
         self.assertIsInstance(parsed.pages[0].content[0], Paragraph)
         self.assertIsInstance(parsed.pages[0].content[0].runs[0], TextRun)
         self.assertEqual(
-            parsed.pages[0].content[0].runs[0].text,
-            "First page text.\nSecond line.\n",
+            tuple(element.runs[0].text for element in parsed.pages[0].content),
+            ("First page text.", "Second line."),
         )
         self.assertEqual(
             parsed.pages[1].content[0].runs[0].text,
-            "Second page text.\n",
+            "Second page text.",
         )
 
     def test_pdf_parser_returns_immutable_document(self) -> None:
@@ -90,6 +93,53 @@ class ParserTests(unittest.TestCase):
 
         with self.assertRaises(FrozenInstanceError):
             parsed.pages = ()
+
+    def test_pdf_parser_represents_text_blocks_as_paragraphs(self) -> None:
+        with TemporaryDirectory() as temporary_directory:
+            source_path = Path(temporary_directory) / "paragraphs.pdf"
+            pdf = fitz.open()
+            page = pdf.new_page()
+            page.insert_text((72, 72), "First paragraph.")
+            page.insert_text((72, 144), "Second paragraph.")
+            pdf.save(source_path)
+            pdf.close()
+
+            parsed = PdfDocumentParser().parse(SourceDocument(path=source_path))
+
+        self.assertIsInstance(parsed, Document)
+        self.assertEqual(len(parsed.pages), 1)
+        self.assertEqual(parsed.pages[0].index, 0)
+        self.assertEqual(len(parsed.pages[0].content), 2)
+        self.assertTrue(
+            all(isinstance(element, Paragraph) for element in parsed.pages[0].content)
+        )
+        self.assertEqual(
+            tuple(element.runs[0].text for element in parsed.pages[0].content),
+            ("First paragraph.", "Second paragraph."),
+        )
+
+    def test_pdf_parser_handles_empty_pages_gracefully(self) -> None:
+        with TemporaryDirectory() as temporary_directory:
+            source_path = Path(temporary_directory) / "empty-page.pdf"
+            pdf = fitz.open()
+            pdf.new_page()
+            text_page = pdf.new_page()
+            text_page.insert_text((72, 72), "Text after empty page.")
+            pdf.save(source_path)
+            pdf.close()
+
+            parsed = PdfDocumentParser().parse(SourceDocument(path=source_path))
+
+        self.assertIsInstance(parsed, Document)
+        self.assertEqual(len(parsed.pages), 2)
+        self.assertEqual(parsed.pages[0].index, 0)
+        self.assertEqual(parsed.pages[0].content, ())
+        self.assertEqual(len(parsed.pages[1].content), 1)
+        self.assertIsInstance(parsed.pages[1].content[0], Paragraph)
+        self.assertEqual(
+            parsed.pages[1].content[0].runs[0].text,
+            "Text after empty page.",
+        )
 
 
 if __name__ == "__main__":
