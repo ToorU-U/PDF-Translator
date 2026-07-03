@@ -9,7 +9,7 @@ from pdf_translator.parser.base import DocumentParser
 
 
 class PdfDocumentParser(DocumentParser):
-    """Extract plain text from a PDF into the shared document model."""
+    """Build the shared document model from extracted PDF text."""
 
     def parse(self, source: SourceDocument) -> Document:
         """Build a structured document from extracted PDF page text."""
