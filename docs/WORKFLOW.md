@@ -87,3 +87,17 @@ After validation passes, the pipeline packages the completed editable document, 
 
 - **Input:** validated outputs
 - **Output:** final delivery package
+
+## Development Workflow
+
+Every feature pull request should include new or updated tests for the changed behavior. Run `pytest` locally before opening or updating a pull request so failures can be fixed before review.
+
+GitHub Actions runs the lightweight CI workflow on every pull request and on pushes to `main`. CI must pass before merging. If CI fails because of an unrelated existing issue, explain the failure clearly in the pull request description, including why it is unrelated to the proposed change.
+
+## Definition of Done
+
+- Feature implemented.
+- Tests added or updated.
+- `pytest` passes locally.
+- CI passes on GitHub.
+- Documentation updated if behavior changes.
