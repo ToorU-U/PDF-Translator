@@ -207,7 +207,7 @@ class TranslatorTests(unittest.TestCase):
         self.assertIsInstance(paragraph, Paragraph)
         self.assertEqual(paragraph.runs[0].text, "Bonjour")
 
-    def test_non_text_content_is_preserved(self) -> None:
+    def test_image_non_text_content_is_preserved(self) -> None:
         document = _sample_document()
 
         translated = DeterministicTranslator().translate_document(document)
