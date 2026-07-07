@@ -28,13 +28,11 @@ Primary output:
 
 ## Current Phase
 
-Milestone 4 completes the initial PDF parser foundation:
-
-- 4.1 PDF loading
-- 4.2 plain text extraction
-- 4.3 build the typed `Document` model from extracted PDF text
-
-The PDF parser now returns a structured `Document` with ordered `Page` objects and editable `Paragraph` content for extracted text. Translation, DOCX generation, image export, image backfill, and full document validation remain future pipeline work.
+- Milestone 4 completed the parser foundation: PDF loading, plain text extraction, and assembly into the typed `Document` model.
+- Milestone 5 establishes the translation pipeline foundation for structured `Document` objects.
+- Milestone 5 uses fake translators only: no-op and deterministic translators for pipeline wiring and tests.
+- OpenAI translation is deferred to Milestone 6.
+- DOCX/PDF generation should consume an already translated `Document` in a later milestone.
 
 ## Documentation
 
