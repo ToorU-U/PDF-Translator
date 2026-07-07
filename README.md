@@ -28,17 +28,11 @@ Primary output:
 
 ## Current Phase
 
-Milestone 5 establishes the translation pipeline foundation for structured `Document` objects. The translator boundary consumes a parsed `Document` and returns a translated `Document` while preserving page order, paragraph order, run order, metadata, layout fields, non-text elements, and empty pages.
-
-This milestone uses fake translators only: a no-op translator for pipeline wiring and a deterministic translator for tests. Real OpenAI translation will be added in Milestone 6. DOCX/PDF generation should consume an already translated `Document` in a later milestone.
-
-Milestone 4 completed the initial PDF parser foundation:
-
-- 4.1 PDF loading
-- 4.2 plain text extraction
-- 4.3 build the typed `Document` model from extracted PDF text
-
-The PDF parser returns a structured `Document` with ordered `Page` objects and editable `Paragraph` content for extracted text.
+- Milestone 4 completed the parser foundation: PDF loading, plain text extraction, and assembly into the typed `Document` model.
+- Milestone 5 establishes the translation pipeline foundation for structured `Document` objects.
+- Milestone 5 uses fake translators only: no-op and deterministic translators for pipeline wiring and tests.
+- OpenAI translation is deferred to Milestone 6.
+- DOCX/PDF generation should consume an already translated `Document` in a later milestone.
 
 ## Documentation
 
