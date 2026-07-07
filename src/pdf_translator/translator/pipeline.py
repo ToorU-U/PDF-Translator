@@ -9,6 +9,7 @@ from pdf_translator.models import (
     Document,
     Footer,
     Header,
+    Heading,
     Page,
     PageContent,
     Paragraph,
@@ -26,12 +27,12 @@ def translate_document_text(
     document: Document,
     translate_text: TextTranslator,
 ) -> Document:
-    """Translate paragraph text while preserving document structure.
+    """Translate editable text while preserving document structure.
 
-    Milestone 5 translates `TextRun.text` values inside `Paragraph` elements.
-    Page order, paragraph order, run order, metadata, layout fields, and
-    non-text elements are preserved. Images and other non-paragraph content are
-    passed through unchanged.
+    Milestone 5 translates `TextRun.text` values inside `Paragraph` and
+    `Heading` elements. Page order, paragraph order, run order, metadata,
+    layout fields, and non-text elements are preserved. Images and other
+    non-text content are passed through unchanged.
     """
 
     return replace(
@@ -83,6 +84,9 @@ def _translate_region_content(
     if isinstance(element, Paragraph):
         return _translate_paragraph(element, translate_text)
 
+    if isinstance(element, Heading):
+        return _translate_heading(element, translate_text)
+
     if isinstance(element, Table):
         return _translate_table(element, translate_text)
 
@@ -95,6 +99,9 @@ def _translate_page_content(
 ) -> PageContent:
     if isinstance(element, Paragraph):
         return _translate_paragraph(element, translate_text)
+
+    if isinstance(element, Heading):
+        return _translate_heading(element, translate_text)
 
     if isinstance(element, Table):
         return _translate_table(element, translate_text)
@@ -132,6 +139,9 @@ def _translate_table_cell_content(
     if isinstance(element, Paragraph):
         return _translate_paragraph(element, translate_text)
 
+    if isinstance(element, Heading):
+        return _translate_heading(element, translate_text)
+
     return element
 
 
@@ -142,6 +152,16 @@ def _translate_paragraph(
     return replace(
         paragraph,
         runs=tuple(_translate_run(run, translate_text) for run in paragraph.runs),
+    )
+
+
+def _translate_heading(
+    heading: Heading,
+    translate_text: TextTranslator,
+) -> Heading:
+    return replace(
+        heading,
+        runs=tuple(_translate_run(run, translate_text) for run in heading.runs),
     )
 
 

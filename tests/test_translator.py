@@ -68,6 +68,24 @@ class TranslatorTests(unittest.TestCase):
             ("[translated] Second paragraph",),
         )
 
+    def test_deterministic_translator_translates_heading_runs_in_order(self) -> None:
+        document = _sample_document()
+
+        translated = DeterministicTranslator().translate_document(document)
+
+        heading = translated.pages[0].content[1]
+        self.assertIsInstance(heading, Heading)
+        self.assertEqual(heading.level, 2)
+        self.assertEqual(heading.numbering, "1.1")
+        self.assertEqual(
+            heading.bounding_box,
+            document.pages[0].content[1].bounding_box,
+        )
+        self.assertEqual(
+            tuple(run.text for run in heading.runs),
+            ("[translated] Section", "[translated] title"),
+        )
+
     def test_deterministic_translator_supports_explicit_mappings(self) -> None:
         document = Document(
             source=SourceDocument(path=Path("manual.pdf")),
@@ -92,11 +110,8 @@ class TranslatorTests(unittest.TestCase):
 
         translated = DeterministicTranslator().translate_document(document)
 
-        original_heading = document.pages[0].content[1]
-        translated_heading = translated.pages[0].content[1]
         original_image = document.pages[0].content[3]
         translated_image = translated.pages[0].content[3]
-        self.assertIs(translated_heading, original_heading)
         self.assertIs(translated_image, original_image)
 
     def test_empty_pages_pass_through_safely(self) -> None:
@@ -129,7 +144,15 @@ def _sample_document() -> Document:
                         ),
                         bounding_box=box,
                     ),
-                    Heading(level=1, runs=(TextRun(text="Do not translate heading"),)),
+                    Heading(
+                        level=2,
+                        runs=(
+                            TextRun(text="Section", font_size=14, bold=True),
+                            TextRun(text="title", italic=True),
+                        ),
+                        bounding_box=box,
+                        numbering="1.1",
+                    ),
                     Paragraph(runs=(TextRun(text="Second paragraph"),)),
                     image,
                 ),
