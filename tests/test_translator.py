@@ -1,0 +1,144 @@
+"""Tests for structure-preserving document translation."""
+
+from __future__ import annotations
+
+import unittest
+from pathlib import Path
+
+from pdf_translator.models import (
+    BoundingBox,
+    Document,
+    Heading,
+    Image,
+    Metadata,
+    Page,
+    Paragraph,
+    SourceDocument,
+    TextRun,
+)
+from pdf_translator.translator import DeterministicTranslator, NoOpTranslator
+
+
+class TranslatorTests(unittest.TestCase):
+    def test_noop_translator_returns_equivalent_document(self) -> None:
+        document = _sample_document()
+
+        translated = NoOpTranslator().translate_document(document)
+
+        self.assertEqual(translated, document)
+        self.assertIs(translated, document)
+
+    def test_deterministic_translator_preserves_document_structure(self) -> None:
+        document = _sample_document()
+
+        translated = DeterministicTranslator().translate_document(document)
+
+        self.assertIsNot(translated, document)
+        self.assertIs(translated.source, document.source)
+        self.assertEqual(translated.metadata, document.metadata)
+        self.assertEqual(len(translated.pages), len(document.pages))
+        self.assertEqual(
+            tuple(page.index for page in translated.pages),
+            tuple(page.index for page in document.pages),
+        )
+        self.assertEqual(len(translated.pages[0].content), 4)
+        self.assertEqual(translated.pages[1].content, ())
+
+    def test_deterministic_translator_translates_paragraph_runs_in_order(self) -> None:
+        document = _sample_document()
+
+        translated = DeterministicTranslator().translate_document(document)
+
+        first_paragraph = translated.pages[0].content[0]
+        second_paragraph = translated.pages[0].content[2]
+        self.assertIsInstance(first_paragraph, Paragraph)
+        self.assertIsInstance(second_paragraph, Paragraph)
+        self.assertEqual(
+            tuple(run.text for run in first_paragraph.runs),
+            ("[translated] Hello", "[translated] world"),
+        )
+        self.assertEqual(
+            first_paragraph.bounding_box,
+            document.pages[0].content[0].bounding_box,
+        )
+        self.assertEqual(first_paragraph.runs[0].font_name, "Arial")
+        self.assertTrue(first_paragraph.runs[1].bold)
+        self.assertEqual(
+            tuple(run.text for run in second_paragraph.runs),
+            ("[translated] Second paragraph",),
+        )
+
+    def test_deterministic_translator_supports_explicit_mappings(self) -> None:
+        document = Document(
+            source=SourceDocument(path=Path("manual.pdf")),
+            pages=(
+                Page(
+                    index=0,
+                    content=(Paragraph(runs=(TextRun(text="Hello"),)),),
+                ),
+            ),
+        )
+
+        translated = DeterministicTranslator(
+            translations={"Hello": "Bonjour"}
+        ).translate_document(document)
+
+        paragraph = translated.pages[0].content[0]
+        self.assertIsInstance(paragraph, Paragraph)
+        self.assertEqual(paragraph.runs[0].text, "Bonjour")
+
+    def test_non_text_content_is_preserved(self) -> None:
+        document = _sample_document()
+
+        translated = DeterministicTranslator().translate_document(document)
+
+        original_heading = document.pages[0].content[1]
+        translated_heading = translated.pages[0].content[1]
+        original_image = document.pages[0].content[3]
+        translated_image = translated.pages[0].content[3]
+        self.assertIs(translated_heading, original_heading)
+        self.assertIs(translated_image, original_image)
+
+    def test_empty_pages_pass_through_safely(self) -> None:
+        document = Document(
+            source=SourceDocument(path=Path("empty.pdf")),
+            pages=(Page(index=0),),
+        )
+
+        translated = DeterministicTranslator().translate_document(document)
+
+        self.assertEqual(len(translated.pages), 1)
+        self.assertEqual(translated.pages[0].index, 0)
+        self.assertEqual(translated.pages[0].content, ())
+
+
+def _sample_document() -> Document:
+    box = BoundingBox(x=1, y=2, width=3, height=4)
+    image = Image(image_id="figure-1", bounding_box=box)
+    return Document(
+        source=SourceDocument(path=Path("manual.pdf")),
+        metadata=Metadata(title="Manual", language="zh"),
+        pages=(
+            Page(
+                index=0,
+                content=(
+                    Paragraph(
+                        runs=(
+                            TextRun(text="Hello", font_name="Arial"),
+                            TextRun(text="world", bold=True),
+                        ),
+                        bounding_box=box,
+                    ),
+                    Heading(level=1, runs=(TextRun(text="Do not translate heading"),)),
+                    Paragraph(runs=(TextRun(text="Second paragraph"),)),
+                    image,
+                ),
+                media_box=box,
+            ),
+            Page(index=1),
+        ),
+    )
+
+
+if __name__ == "__main__":
+    unittest.main()

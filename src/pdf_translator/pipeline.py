@@ -10,7 +10,7 @@ from pdf_translator.image_backfill import ImageBackfill
 from pdf_translator.image_exporter import ImageExporter
 from pdf_translator.models import PipelineStage, SourceDocument, ValidationReport
 from pdf_translator.parser import DocumentParser, select_parser
-from pdf_translator.translator import DocumentTranslator
+from pdf_translator.translator import DocumentTranslator, NoOpTranslator
 from pdf_translator.validator import DocumentValidator
 
 
@@ -41,7 +41,7 @@ class Pipeline:
     ) -> None:
         self.config = config or AppConfig()
         self.parser = parser
-        self.translator = translator or DocumentTranslator()
+        self.translator = translator or NoOpTranslator()
         self.docx_builder = docx_builder or DocxBuilder()
         self.image_exporter = image_exporter or ImageExporter()
         self.image_backfill = image_backfill or ImageBackfill()
@@ -61,7 +61,7 @@ class Pipeline:
         parsed = parser.parse(source)
         layout = parser.analyze_layout(parsed)
         image_manifest = self.image_exporter.export(layout)
-        translated = self.translator.translate(layout)
+        translated = self.translator.translate_document(layout)
         docx = self.docx_builder.build(translated)
         completed_docx = self.image_backfill.backfill(docx, image_manifest)
         return self.validator.validate(completed_docx)
